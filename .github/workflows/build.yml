@@ -96,6 +96,17 @@ jobs:
           mkdir -p "$HOME/fox_14.1/device/xiaomi"
           cp -a "$GITHUB_WORKSPACE/tree" "$HOME/fox_14.1/device/xiaomi/gold"
 
+      - name: Add swap
+        run: |
+          d=$(df --output=avail,target / /mnt | tail -n +2 | sort -nr | head -1 | awk '{print $2}')
+          f="${d%/}/swap-build"
+          sudo fallocate -l 16G "$f"
+          sudo chmod 600 "$f"
+          sudo mkswap "$f"
+          sudo swapon "$f"
+          free -h
+          df -h
+
       - name: Build
         run: |
           cd "$HOME/fox_14.1"
