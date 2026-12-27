@@ -3,6 +3,9 @@ name: Build OrangeFox A17 (gold)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   DT_REF: 61f2ced1e256f49c2cff47616770cbb7b5ae0b43
   KERNEL_REF: ad4a8f5915a329754d02cd6a32ed109f1e11943a
@@ -14,10 +17,9 @@ jobs:
     steps:
       - name: Free disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/local/share/powershell /usr/share/swift
           sudo docker image prune -af
           df -h /
-
       - name: Install packages
         run: |
           sudo apt-get update
@@ -25,23 +27,21 @@ jobs:
           git config --global user.name builder
           git config --global user.email builder@localhost
           git config --global color.ui false
-
       - name: Sync OrangeFox 14.1
         run: |
-          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git "$HOME/sync"
+          git clone --depth=1 https://gitlab.com "$HOME/sync"
           cd "$HOME/sync"
           ./orangefox_sync.sh --branch 14.1 --path "$HOME/fox_14.1"
-
       - name: Get device tree
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
         with:
           path: tree
 
       - name: Apply Android 17 changes
         run: |
           fetch() { git init -q "$3"; git -C "$3" fetch -q --depth=1 "$1" "$2"; git -C "$3" checkout -q FETCH_HEAD; }
-          fetch https://github.com/Star-caorui/android_device_xiaomi_gold "$DT_REF" "$HOME/dt"
-          fetch https://github.com/Star-caorui/android_kernel_xiaomi_gold "$KERNEL_REF" "$HOME/kmod"
+          fetch https://github.com "$DT_REF" "$HOME/dt"
+          fetch https://github.com "$KERNEL_REF" "$HOME/kmod"
           cat > "$HOME/a17.py" <<'PY'
           import glob, os, re, shutil, subprocess, sys, tempfile
           tree, dt, km = sys.argv[1:4]
@@ -70,12 +70,10 @@ jobs:
                   out += path(k) + ':' + ''.join(' ' + path(x) for x in v.split()) + '\n'
               open(M + '/modules.dep', 'w').write(out)
               shutil.copy(d + '/modules.alias', M + '/modules.alias')
-
           def sub(p, a, b):
               s = open(p).read()
               assert a in s, f'{p}: "{a}" not found'
               open(p, 'w').write(s.replace(a, b, 1))
-
           p = 'recovery/root/system/etc/recovery.fstab'
           L = [l for l in open(p).read().split('\n') if not re.match(r'(odm|mi_ext)\s', l)]
           i = max(n for n, l in enumerate(L) if l.startswith('odm_dlkm'))
@@ -95,7 +93,6 @@ jobs:
           python3 -I "$HOME/a17.py" "$GITHUB_WORKSPACE/tree" "$HOME/dt" "$HOME/kmod"
           mkdir -p "$HOME/fox_14.1/device/xiaomi"
           cp -a "$GITHUB_WORKSPACE/tree" "$HOME/fox_14.1/device/xiaomi/gold"
-
       - name: Add swap
         run: |
           d=$(df --output=avail,target / /mnt | tail -n +2 | sort -nr | head -1 | awk '{print $2}')
@@ -106,7 +103,6 @@ jobs:
           sudo swapon "$f"
           free -h
           df -h
-
       - name: Build
         run: |
           cd "$HOME/fox_14.1"
@@ -115,12 +111,24 @@ jobs:
           source build/envsetup.sh
           lunch twrp_gold-ap2a-eng
           mka adbd vendorbootimage
-
       - name: Upload image
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v4
         with:
           name: OrangeFox-gold-A17
           if-no-files-found: error
           path: |
             ~/fox_14.1/out/target/product/gold/*.img
             ~/fox_14.1/out/target/product/gold/OrangeFox*.zip
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: OrangeFox-gold-A17-${{ github.run_number }}
+          name: OrangeFox Recovery A17 (gold) - Build #${{ github.run_number }}
+          body: |
+            Automated OrangeFox Recovery build for Xiaomi Redmi Note 13 5G (`gold`) - Android 17.
+            - **Workflow Run:** #${{ github.run_number }}
+          files: |
+            /home/runner/fox_14.1/out/target/product/gold/*.img
+            /home/runner/fox_14.1/out/target/product/gold/OrangeFox*.zip
+          draft: false
+          prerelease: false
