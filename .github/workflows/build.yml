@@ -33,7 +33,7 @@ jobs:
           ./orangefox_sync.sh --branch 14.1 --path "$HOME/fox_14.1"
 
       - name: Get device tree
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           path: tree
 
@@ -117,7 +117,7 @@ jobs:
           mka adbd vendorbootimage
 
       - name: Upload image
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: OrangeFox-gold-A17
           if-no-files-found: error
