@@ -117,7 +117,7 @@ jobs:
           name: OrangeFox-gold-A17
           if-no-files-found: error
           path: |
-            ~/fox_14.1/out/target/product/gold/*.img
+            ~/fox_14.1/out/target/product/gold/OrangeFox*.img
             ~/fox_14.1/out/target/product/gold/OrangeFox*.zip
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -128,7 +128,7 @@ jobs:
             Automated OrangeFox Recovery build for Xiaomi Redmi Note 13 5G (`gold`) - Android 17.
             - **Workflow Run:** #${{ github.run_number }}
           files: |
-            /home/runner/fox_14.1/out/target/product/gold/*.img
+            /home/runner/fox_14.1/out/target/product/gold/OrangeFox*.img
             /home/runner/fox_14.1/out/target/product/gold/OrangeFox*.zip
           draft: false
           prerelease: false
