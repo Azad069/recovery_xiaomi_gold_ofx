@@ -29,7 +29,7 @@ jobs:
           git config --global color.ui false
       - name: Sync OrangeFox 14.1
         run: |
-          git clone --depth=1 https://gitlab.com "$HOME/sync"
+          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git "$HOME/sync"
           cd "$HOME/sync"
           ./orangefox_sync.sh --branch 14.1 --path "$HOME/fox_14.1"
       - name: Get device tree
@@ -40,8 +40,8 @@ jobs:
       - name: Apply Android 17 changes
         run: |
           fetch() { git init -q "$3"; git -C "$3" fetch -q --depth=1 "$1" "$2"; git -C "$3" checkout -q FETCH_HEAD; }
-          fetch https://github.com "$DT_REF" "$HOME/dt"
-          fetch https://github.com "$KERNEL_REF" "$HOME/kmod"
+          fetch https://github.com/Star-caorui/android_device_xiaomi_gold "$DT_REF" "$HOME/dt"
+          fetch https://github.com/Star-caorui/android_kernel_xiaomi_gold "$KERNEL_REF" "$HOME/kmod"
           cat > "$HOME/a17.py" <<'PY'
           import glob, os, re, shutil, subprocess, sys, tempfile
           tree, dt, km = sys.argv[1:4]
